@@ -1,0 +1,22 @@
+{
+ "case_index": 2,
+ "lesion_mm3": 215.8,
+ "slice": 48,
+ "counts": {
+  "Public model, as is": {
+   "found": 17,
+   "of": 17,
+   "spurious": 14
+  },
+  "Trained from scratch": {
+   "found": 12,
+   "of": 17,
+   "spurious": 1
+  },
+  "Fine-tuned": {
+   "found": 15,
+   "of": 17,
+   "spurious": 0
+  }
+ }
+}

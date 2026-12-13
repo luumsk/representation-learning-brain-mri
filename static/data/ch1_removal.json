@@ -1,0 +1,330 @@
+{
+"handcrafted": {
+"before": {
+"transfer": 0.442,
+"dataset": 0.919,
+"sequence": 0.726
+},
+"INLP": {
+"transfer": 0.409,
+"control": 0.44,
+"p": 0.359,
+"dataset": 0.877,
+"sequence": 0.68
+},
+"LEACE": {
+"transfer": 0.422,
+"control": 0.401,
+"p": 0.432,
+"dataset": 0.842,
+"sequence": 0.563
+},
+"CORAL": {
+"transfer": 0.374,
+"control": 0.266,
+"p": 0.275,
+"dataset": 0.145,
+"sequence": 0.54
+},
+"Adversarial": {
+"transfer": 0.421,
+"control": 0.429,
+"p": 0.375,
+"dataset": 0.881,
+"sequence": 0.713
+},
+"Conditional": {
+"transfer": 0.429,
+"p": 0.492,
+"sequence": 0.597,
+"dataset": 0.831
+}
+},
+"untrained": {
+"before": {
+"transfer": 0.488,
+"dataset": 0.939,
+"sequence": 0.878
+},
+"INLP": {
+"transfer": 0.479,
+"control": 0.472,
+"p": 0.416,
+"dataset": 0.89,
+"sequence": 0.829
+},
+"LEACE": {
+"transfer": 0.414,
+"control": 0.445,
+"p": 0.006,
+"dataset": 0.257,
+"sequence": 0.709
+},
+"CORAL": {
+"transfer": 0.42,
+"control": 0.277,
+"p": 0.432,
+"dataset": 0.113,
+"sequence": 0.62
+},
+"Adversarial": {
+"transfer": 0.452,
+"control": 0.436,
+"p": 0.359,
+"dataset": 0.896,
+"sequence": 0.779
+},
+"Conditional": {
+"transfer": 0.488,
+"p": 0.557,
+"sequence": 0.824,
+"dataset": 0.291
+}
+},
+"medical": {
+"before": {
+"transfer": 0.444,
+"dataset": 0.939,
+"sequence": 0.86
+},
+"INLP": {
+"transfer": 0.44,
+"control": 0.439,
+"p": 0.275,
+"dataset": 0.913,
+"sequence": 0.805
+},
+"LEACE": {
+"transfer": 0.426,
+"control": 0.425,
+"p": 1.0,
+"dataset": 0.101,
+"sequence": 0.668
+},
+"CORAL": {
+"transfer": 0.416,
+"control": 0.273,
+"p": 0.846,
+"dataset": 0.023,
+"sequence": 0.58
+},
+"Adversarial": {
+"transfer": 0.396,
+"control": 0.449,
+"p": 0.496,
+"dataset": 0.867,
+"sequence": 0.7
+},
+"Conditional": {
+"transfer": 0.467,
+"p": 0.322,
+"sequence": 0.811,
+"dataset": 0.13
+}
+},
+"selfsup": {
+"before": {
+"transfer": 0.466,
+"dataset": 0.91,
+"sequence": 0.83
+},
+"INLP": {
+"transfer": 0.414,
+"control": 0.453,
+"p": 0.027,
+"dataset": 0.866,
+"sequence": 0.781
+},
+"LEACE": {
+"transfer": 0.437,
+"control": 0.405,
+"p": 0.322,
+"dataset": 0.098,
+"sequence": 0.594
+},
+"CORAL": {
+"transfer": 0.447,
+"control": 0.296,
+"p": 0.769,
+"dataset": 0.033,
+"sequence": 0.562
+},
+"Adversarial": {
+"transfer": 0.363,
+"control": 0.405,
+"p": 0.084,
+"dataset": 0.846,
+"sequence": 0.691
+},
+"Conditional": {
+"transfer": 0.424,
+"p": 0.193,
+"sequence": 0.727,
+"dataset": 0.155
+}
+},
+"brainiac": {
+"before": {
+"transfer": 0.5,
+"dataset": 0.839,
+"sequence": 0.756
+},
+"INLP": {
+"transfer": 0.476,
+"control": 0.5,
+"p": 0.312,
+"dataset": 0.753,
+"sequence": 0.706
+},
+"LEACE": {
+"transfer": 0.437,
+"control": 0.484,
+"p": 0.037,
+"dataset": 0.03,
+"sequence": 0.571
+},
+"CORAL": {
+"transfer": 0.433,
+"control": 0.255,
+"p": 0.131,
+"dataset": 0.005,
+"sequence": 0.493
+},
+"Adversarial": {
+"transfer": 0.4,
+"control": 0.445,
+"p": 0.004,
+"dataset": 0.723,
+"sequence": 0.593
+},
+"Conditional": {
+"transfer": 0.471,
+"p": 0.359,
+"sequence": 0.682,
+"dataset": 0.059
+}
+},
+"brainfm": {
+"before": {
+"transfer": 0.545,
+"dataset": 0.925,
+"sequence": 0.89
+},
+"INLP": {
+"transfer": 0.569,
+"control": 0.55,
+"p": 0.432,
+"dataset": 0.902,
+"sequence": 0.839
+},
+"LEACE": {
+"transfer": 0.536,
+"control": 0.535,
+"p": 0.672,
+"dataset": 0.232,
+"sequence": 0.684
+},
+"CORAL": {
+"transfer": 0.483,
+"control": 0.326,
+"p": 0.084,
+"dataset": 0.067,
+"sequence": 0.62
+},
+"Adversarial": {
+"transfer": 0.504,
+"control": 0.508,
+"p": 0.074,
+"dataset": 0.899,
+"sequence": 0.803
+},
+"Conditional": {
+"transfer": 0.536,
+"p": 0.734,
+"sequence": 0.818,
+"dataset": 0.26
+}
+},
+"3dino": {
+"before": {
+"transfer": 0.717,
+"dataset": 0.95,
+"sequence": 0.953
+},
+"INLP": {
+"transfer": 0.716,
+"control": 0.732,
+"p": 0.922,
+"dataset": 0.67,
+"sequence": 0.899
+},
+"LEACE": {
+"transfer": 0.7,
+"control": 0.732,
+"p": 0.57,
+"dataset": 0.097,
+"sequence": 0.811
+},
+"CORAL": {
+"transfer": 0.658,
+"control": 0.318,
+"p": 0.375,
+"dataset": 0.014,
+"sequence": 0.686
+},
+"Adversarial": {
+"transfer": 0.506,
+"control": 0.69,
+"p": 0.004,
+"dataset": 0.863,
+"sequence": 0.738
+},
+"Conditional": {
+"transfer": 0.722,
+"p": 0.82,
+"sequence": 0.944,
+"dataset": 0.132
+}
+},
+"sammed3d": {
+"before": {
+"transfer": 0.689,
+"dataset": 0.933,
+"sequence": 0.923
+},
+"INLP": {
+"transfer": 0.672,
+"control": 0.675,
+"p": 0.752,
+"dataset": 0.872,
+"sequence": 0.871
+},
+"LEACE": {
+"transfer": 0.63,
+"control": 0.64,
+"p": 0.065,
+"dataset": 0.052,
+"sequence": 0.738
+},
+"CORAL": {
+"transfer": 0.572,
+"control": 0.313,
+"p": 0.006,
+"dataset": 0.01,
+"sequence": 0.64
+},
+"Adversarial": {
+"transfer": 0.536,
+"control": 0.555,
+"p": 0.004,
+"dataset": 0.841,
+"sequence": 0.747
+},
+"Conditional": {
+"transfer": 0.687,
+"p": 0.846,
+"sequence": 0.882,
+"dataset": 0.101
+}
+}
+}

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Representation Learning for Brain Pathology Analysis</title>
+<meta name="description" content="PhD dissertation project page: what brain MRI representations encode, what pretraining transfers, a lesion-level training objective (CATMIL), and what a missed lesion costs a clinical prediction.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">PhD dissertation · Artificial Intelligence and Machine Learning (1.2.1) · 2026</div>
+    <h1>Representation Learning for Brain Pathology Analysis from Clinical Data and Volumetric Medical Imaging</h1>
+    <p class="authors">Luu Minh Sao Khue</p>
+    <p class="affil">Novosibirsk State University</p>
+    <p class="meta">Scientific advisors: Evgeniy N. Pavlovskiy, Bair N. Tuchinov</p>
+    <div class="links">
+      <a class="btn" href="https://arxiv.org/abs/2610.13027"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v15H6zM14 3v5h5"/></svg>Ch. 1 preprint</a>
+      <a class="btn" href="https://www.mdpi.com/2313-433X/11/12/454"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v15H6zM14 3v5h5"/></svg>Dataset review</a>
+      <a class="btn" href="https://www.mdpi.com/2227-9059/12/11/2561"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v15H6zM14 3v5h5"/></svg>Ch. 2 paper</a>
+      <a class="btn" href="https://arxiv.org/abs/2604.08015"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v15H6zM14 3v5h5"/></svg>CATMIL preprint</a>
+      <a class="btn" href="https://accscience.com/journal/AIH/1/4/10.36922/aih.4255"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v15H6zM14 3v5h5"/></svg>Ch. 4 paper</a>
+      <a class="btn ghost" href="#code"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17 4.6 18 4.9 18 4.9c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5"/></svg>Code (4 repos)</a>
+      <a class="btn ghost" href="#cite">BibTeX</a>
+    </div>
+    <div class="tldr">
+      <b>TL;DR.</b> A good aggregate score can hide what a brain MRI model has actually learned.
+      Four studies look at four levels: frozen representations, pretrained weights, the training objective,
+      and the clinical variables built from model outputs. At each level they find an error the average
+      misses, measure it, and in one case (CATMIL, a lesion-level training objective) reduce it.
+    </div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#overview">Overview</a>
+  <a href="#ch1">1 · Representations</a>
+  <a href="#ch2">2 · Transfer</a>
+  <a href="#ch3">3 · CATMIL</a>
+  <a href="#ch4">4 · Clinical prediction</a>
+  <a href="#adds">What this adds</a>
+  <a href="#limits">Limitations</a>
+  <a href="#code">Code &amp; papers</a>
+</div></nav>
+
+<main>
+<!-- ============================================================ OVERVIEW -->
+<section id="overview"><div class="wrap">
+  <div class="kicker">Overview</div>
+  <h2>One question, asked at four levels</h2>
+  <p class="lede">Brain MRI models are usually judged by one number: accuracy, Dice, AUC. The dissertation asks
+  what that number leaves out. It follows a scan through a typical pipeline and stops at four points where
+  a model can look good on average while getting the important part wrong.</p>
+
+  <div class="pipeline">
+    <svg viewBox="0 0 980 240" role="img" aria-label="Pipeline from MRI scan to clinical prediction, with the four chapters marked">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#999"/></marker></defs>
+      <g class="node"><rect x="4" y="40" width="130" height="62" rx="10"/><text x="69" y="66" text-anchor="middle">MRI scans</text><text class="sub" x="69" y="86" text-anchor="middle">many datasets</text></g>
+      <g class="node"><rect x="172" y="40" width="148" height="62" rx="10"/><text x="246" y="66" text-anchor="middle">Representation</text><text class="sub" x="246" y="86" text-anchor="middle">frozen features</text></g>
+      <g class="node"><rect x="358" y="40" width="148" height="62" rx="10"/><text x="432" y="66" text-anchor="middle">Pretrained model</text><text class="sub" x="432" y="86" text-anchor="middle">adapted to a clinic</text></g>
+      <g class="node"><rect x="544" y="40" width="130" height="62" rx="10"/><text x="609" y="66" text-anchor="middle">Lesions</text><text class="sub" x="609" y="86" text-anchor="middle">segmentation</text></g>
+      <g class="node"><rect x="712" y="40" width="264" height="62" rx="10"/><text x="844" y="66" text-anchor="middle">Clinical prediction</text><text class="sub" x="844" y="86" text-anchor="middle">regional indicators → CIS to MS</text></g>
+      <path d="M134 71H170M320 71H356M506 71H542M674 71H710" stroke="#999" stroke-width="1.6" marker-end="url(#ar)"/>
+      <g class="ch" onclick="location.hash='#ch1'"><rect x="196" y="120" width="100" height="28" rx="14"/><text x="246" y="139" text-anchor="middle">Chapter 1</text></g>
+      <g class="ch" onclick="location.hash='#ch2'"><rect x="382" y="120" width="100" height="28" rx="14"/><text x="432" y="139" text-anchor="middle">Chapter 2</text></g>
+      <g class="ch" onclick="location.hash='#ch3'"><rect x="559" y="120" width="100" height="28" rx="14"/><text x="609" y="139" text-anchor="middle">Chapter 3</text></g>
+      <g class="ch" onclick="location.hash='#ch4'"><rect x="794" y="120" width="100" height="28" rx="14"/><text x="844" y="139" text-anchor="middle">Chapter 4</text></g>
+      <text class="q" x="246" y="172" text-anchor="middle">Is the content</text><text class="q" x="246" y="190" text-anchor="middle">encoded the same way</text><text class="q" x="246" y="208" text-anchor="middle">in every dataset?</text>
+      <text class="q" x="432" y="172" text-anchor="middle">What does public</text><text class="q" x="432" y="190" text-anchor="middle">pretraining carry over,</text><text class="q" x="432" y="208" text-anchor="middle">and what is local?</text>
+      <text class="q" x="609" y="172" text-anchor="middle">Which lesions does</text><text class="q" x="609" y="190" text-anchor="middle">the loss let the</text><text class="q" x="609" y="208" text-anchor="middle">model ignore?</text>
+      <text class="q" x="844" y="172" text-anchor="middle">What does one missed</text><text class="q" x="844" y="190" text-anchor="middle">lesion cost the</text><text class="q" x="844" y="208" text-anchor="middle">clinical decision?</text>
+    </svg>
+  </div>
+
+  <table class="levels">
+    <tr><th>Level</th><th>What the average shows</th><th>What it hides</th></tr>
+    <tr><td><a href="#ch1">1 · Representations</a></td><td>Every frozen encoder recognises the source dataset (balanced accuracy 0.84–0.95) and the MRI sequence within a dataset.</td><td>On an unseen dataset, most encoders lose the sequence. Removing dataset information does not bring it back.</td></tr>
+    <tr><td><a href="#ch2">2 · Transfer</a></td><td>Fine-tuning a public model is better in 23 of 27 comparisons, but voxel overlap barely moves.</td><td>The gain is in detection (88 vs 78 of 99 tumour-core lesions). Expert review still finds small metastases missed in cases with Dice above 0.9.</td></tr>
+    <tr><td><a href="#ch3">3 · CATMIL</a></td><td>Standard losses reach a high Dice on multiple sclerosis MRI.</td><td>They give no response to most of the small lesions they miss. CATMIL raises small-lesion recall from 0.80 to 0.87 without changing the network.</td></tr>
+    <tr><td><a href="#ch4">4 · Clinical prediction</a></td><td>Losing the periventricular indicator costs only 0.04–0.07 AUC.</td><td>The same loss newly misses 20–34% of converters (worst-case simulation).</td></tr>
+  </table>
+
+  <div class="cards">
+    <div class="card"><div class="num">Recognisable ≠ transferable</div><p>A feature space can identify where a scan came from and still encode its content differently in every dataset. What matters for pooling data is whether the content directions agree across datasets.</p></div>
+    <div class="card"><div class="num">Small lesions fall silent</div><p>Under a voxel-wise loss, a lesion's influence on training grows with its size. A 10-voxel lesion barely registers, so the network learns to give it no response at all.</p></div>
+    <div class="card"><div class="num">Small errors, large costs</div><p>A clinical variable such as "any periventricular lesion" hides lesion-level errors. When one is missed anyway, AUC hardly moves while real converters are missed.</p></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ CHAPTER 1 -->
+<section id="ch1"><div class="wrap">
+  <div class="kicker">Chapter 1 · Representation learning</div>
+  <h2>Inside the embedding space of brain MRI encoders</h2>
+  <p class="lede">Public brain MRI comes from many separate studies, each with its own disease, scanners and protocols.
+  Does a frozen encoder represent the <i>content</i> of a scan the same way across those studies,
+  or does it learn something different for every dataset?</p>
+  <p>Eight frozen representations were compared, from handcrafted image statistics to four foundation models,
+  on <b>4,167 volumes from 17 public datasets</b>. Linear probes test two labels: the source dataset, and the MRI
+  sequence (T1, T1c, T2, FLAIR). The sequence is a deliberately minimal target. It is labelled in every scan,
+  defined the same way everywhere, and strongly visible in the image. A representation that cannot carry even
+  the sequence to an unseen dataset gives little ground for pooling public data. Transfer is tested
+  <b>leave-one-dataset-out</b>: the probe is trained on 16 datasets and tested on the held-out one.</p>
+
+  <!-- DEMO A -->
+  <div class="demo" id="demoA">
+    <div class="demo-title"><span class="tag">Try it</span>Explore the real embedding space</div>
+    <p class="demo-sub">Each point is one real scan (1,682 of the 4,167, up to 100 per dataset), placed by a UMAP of that encoder's frozen features.
+      Hover a point to see its slice. Switch to <b>Held-out test</b> to see which scans of an unseen dataset the sequence probe gets right.</p>
+    <div class="controls">
+      <div><label>Encoder</label><br><div class="seg" id="a-rep"></div></div>
+    </div>
+    <div class="controls">
+      <div><label>Show</label><br><div class="seg" id="a-mode">
+        <button data-v="seq" class="on">Sequence</button><button data-v="ds">Dataset</button><button data-v="lodo">Held-out test</button></div></div>
+      <div id="a-lodo-ctl" style="display:none">
+        <label>Held-out dataset</label><br><select id="a-ds"></select>
+      </div>
+      <div id="a-meth-ctl" style="display:none">
+        <label>Post-hoc removal of dataset information</label><br><div class="seg" id="a-meth"></div>
+      </div>
+    </div>
+    <div class="split">
+      <div class="plot"><canvas id="a-canvas" height="560"></canvas></div>
+      <div class="side" id="a-side"></div>
+    </div>
+    <div class="legend" id="a-legend"></div>
+  </div>
+
+  <h3>Finding 1. Every encoder recognises the dataset; few carry the sequence to a new one</h3>
+  <p>All eight representations identify the source dataset (balanced accuracy 0.84–0.95, chance 0.06), and much
+  of this needs no learning: an untrained CNN matches a pretrained one. Within a single dataset, every
+  representation also separates the sequences (0.84–0.97). On an unseen dataset, however, most fall to
+  0.44–0.55. Only the two foundation models pretrained on broad multi-organ collections, 3DINO and SAM-Med3D,
+  keep it (0.72 and 0.69). The two brain-specific foundation models do not.</p>
+
+  <div class="demo">
+    <div class="demo-title"><span class="tag">Chart</span>Identifying the dataset vs transferring the sequence</div>
+    <p class="demo-sub">Click an encoder to load it in the explorer above and in the removal chart below.</p>
+    <div class="split even">
+      <div class="plot"><svg id="b-scatter" viewBox="0 0 460 340"></svg></div>
+      <div class="side">
+        <h5>Within vs across datasets (sequence, balanced accuracy)</h5>
+        <div class="plot"><svg id="b-gap" viewBox="0 0 460 300"></svg></div>
+      </div>
+    </div>
+    <div class="legend"><span><i style="background:var(--grp-baseline)"></i>Baseline encoders</span><span><i style="background:var(--grp-brain)"></i>Brain-specific foundation models</span><span><i style="background:var(--grp-broad)"></i>Broad medical foundation models</span></div>
+  </div>
+
+  <h3>Finding 2. Erasing the dataset does not make the sequence transfer</h3>
+  <p>If dataset information were what blocks transfer, removing it should help. Four standard methods were fitted
+  inside every leave-one-dataset-out split: INLP and LEACE (linear erasure), CORAL (distribution alignment), and
+  adversarial training. Each erased much of the dataset signal, and none significantly improved sequence transfer.
+  A <b>conditional erasure</b>, which removes only the ways datasets differ <i>given</i> the sequence, lowered
+  dataset decodability about as much but kept the sequence almost intact. Transfer still did not improve
+  (change −0.04 to +0.02 for the seven network representations, all p ≥ 0.19).</p>
+
+  <div class="demo" id="demoC">
+    <div class="demo-title"><span class="tag">Try it</span>Remove the dataset signal, watch the transfer</div>
+    <p class="demo-sub">For the selected encoder: how well the dataset can still be identified after each method (inside the training datasets),
+      and held-out sequence transfer (mean over the 10 multi-sequence held-out datasets). The open circle is a control that should not help.</p>
+    <div class="controls"><div><label>Encoder</label><br><div class="seg" id="c-rep"></div></div></div>
+    <div class="split even">
+      <div class="plot"><svg id="c-ds" viewBox="0 0 460 260"></svg></div>
+      <div class="plot"><svg id="c-tr" viewBox="0 0 460 260"></svg></div>
+    </div>
+    <div class="legend"><span><i style="background:#222"></i>after removal</span><span><i class="ring"></i>matched control</span><span><i class="line" style="background:#bbb"></i>before removal</span></div>
+  </div>
+
+  <h3>Finding 3. Transfer is associated with consistent sequence directions</h3>
+  <p>For each dataset, each sequence has an offset: its mean feature vector minus the dataset's average.
+  <b>Direction consistency</b> is the mean cosine between a held-out dataset's offsets and those of the training
+  datasets. Transfer tends to follow it (Spearman ρ = 0.60 over 110 encoder × dataset pairs; 0.74 across encoders).
+  Consistency explains the low transfer of the baseline encoders and BrainFM. It does not explain everything:
+  BrainIAC is about as consistent as the broad models (0.46) yet transfers at 0.50. Because datasets and encoders
+  recur across pairs, this is an association, not a set of independent tests.</p>
+
+  <div class="demo">
+    <div class="demo-title"><span class="tag">Chart</span>Consistency of sequence directions vs held-out transfer</div>
+    <p class="demo-sub">One point per encoder and held-out multi-sequence dataset. Hover to identify. Use the encoder buttons above to highlight one encoder.</p>
+    <div class="plot"><svg id="d-cons" viewBox="0 0 900 380"></svg></div>
+    <p class="small" id="d-cap" style="margin:8px 2px 0"></p>
+    <div class="legend"><span><i style="background:var(--grp-baseline)"></i>Baseline encoders</span><span><i style="background:var(--grp-brain)"></i>Brain-specific FMs</span><span><i style="background:var(--grp-broad)"></i>Broad medical FMs</span></div>
+  </div>
+
+  <details>
+    <summary>How the probes, removal methods and consistency are defined</summary>
+    <div class="body">
+      <p><b>Representations.</b> Handcrafted statistics (26-d), an untrained DenseNet-121, MedicalNet, SwinUNETR (self-supervised on CT),
+      BrainIAC and BrainFM (brain-specific), 3DINO and SAM-Med3D (broad medical). No model is fine-tuned. Each volume is reoriented to RAS,
+      resampled to 2 mm and cropped or padded to 128³, then given each encoder's own intensity scaling.</p>
+      <p><b>Probes.</b> Standardise, reduce to 100 principal components, then fit a class-balanced logistic regression (C = 1, nothing tuned on held-out data).
+      Splits are by patient. Leave-one-dataset-out (LODO) transfer fits standardisation, PCA and probe on 16 datasets and tests on the 17th.</p>
+      <p><b>Removal.</b> For features \(x\) and a dataset label, LEACE finds the projection \(P\) of rank 15 that leaves no linear dataset signal with minimal change to the features:
+      $$\hat{x} = x - P\,(x-\mu),\qquad \operatorname{Cov}(\hat{x},\,y_{\text{dataset}}) = 0 .$$
+      <i>Conditional</i> LEACE computes the cross-covariance after centring features and labels within each sequence class, so it removes only
+      within-sequence dataset differences. INLP repeatedly projects out dataset classifiers. CORAL recolours each dataset to the training mean and covariance.
+      The adversarial method trains a mapping through a gradient-reversal layer. Each has a control that should not help: a random projection of the same rank,
+      alignment to the wrong dataset, or an untrained network of the same shape.</p>
+      <p><b>Direction consistency.</b> For dataset \(d\) with sequence means \(\mu_{d,s}\), the offset is \(o_{d,s} = \mu_{d,s} - \frac{1}{|S_d|}\sum_{s'} \mu_{d,s'}\). For a held-out dataset \(h\),
+      $$c_h = \frac{1}{|S_h|}\sum_{s\in S_h}\cos\!\Big(o_{h,s},\ \tfrac{1}{|D_s|}\textstyle\sum_{d\in D_s} o_{d,s}\Big),$$
+      where \(D_s\) are the training datasets that contain sequence \(s\).</p>
+    </div>
+  </details>
+  <p class="note"><b>About this demo.</b> The scatter is a 2-D UMAP for viewing only. The probes, removal and consistency all work in the full feature space (100 principal components).
+  Balanced accuracies in the side panel are computed on all scans of the held-out dataset, not only the points shown.</p>
+</div></section>
+
+<!-- ============================================================ CHAPTER 2 -->
+<section id="ch2"><div class="wrap">
+  <div class="kicker">Chapter 2 · Transfer learning <span class="chip">short card</span></div>
+  <h2>What public pretraining carries to a small clinic</h2>
+  <div class="shortcard">
+    <p class="head">Pretraining carries over the ability to detect metastases. Local fine-tuning removes the false detections. Dice alone shows neither.</p>
+    <p class="muted" style="margin:0">Three 3D segmentation configurations were pretrained on 652 public BraTS Metastasis cases, then either fine-tuned on 26 cases
+      from a Russian clinical dataset (the SBT brain-metastasis subset) or trained on those cases from scratch. All were tested on 10 held-out clinical cases.</p>
+    <div class="bignums">
+      <div class="stat"><div class="k">comparisons where fine-tuning is better</div><div class="v">23 / 27</div><div class="d">3 configurations × 3 metrics × 3 tumour sub-regions; the 4 exceptions are small and all whole-tumour</div></div>
+      <div class="stat"><div class="k">tumour-core lesions found</div><div class="v">88 <span class="muted" style="font-size:16px">vs 78</span></div><div class="d">fine-tuned vs scratch, of 99 (summed over the 3 configurations, 10 test cases)</div></div>
+      <div class="stat"><div class="k">lesions found from scratch but lost after fine-tuning</div><div class="v">0</div><div class="d">fine-tuning also produced fewer spurious components</div></div>
+    </div>
+    <figure class="dark" style="margin:6px 0 0">
+      <img src="static/img/ch2_case.png" alt="One clinical test case: reference tumour core, public model as is, model trained from scratch, fine-tuned model, with a zoomed lesion">
+      <figcaption><b>One real clinical test case</b> (T1 with contrast, TverskyBCE configuration). Green: predicted tumour core overlapping a reference lesion. Magenta: spurious components.
+      The dashed circle marks a lesion the from-scratch model misses and the fine-tuned model finds. On this case, the public model used as is finds all 17 lesions
+      but adds 14 spurious components, here outside the brain. Trained from scratch, the model finds 12 of 17. Fine-tuned, it finds 15 of 17 with no spurious components.</figcaption>
+    </figure>
+    <p class="small muted" style="margin-top:14px">Without local training, the public model already detected nearly every lesion in all 36 clinical cases, but produced
+    spurious components in every case. Fine-tuning kept the early encoder features (linear CKA 0.94–0.96), adapted the later ones, and removed nearly all spurious
+    components. Expert review, however, still found small metastases missed in cases with a Dice above 0.9. That observation is what motivates Chapter 3.</p>
+  </div>
+</div></section>
+
+<!-- ============================================================ CHAPTER 3 -->
+<section id="ch3"><div class="wrap">
+  <div class="kicker">Chapter 3 · A lesion-level training objective</div>
+  <h2>CATMIL: making a segmentation network respond to small lesions</h2>
+  <p class="lede">In multiple sclerosis MRI, small lesions are common but hold a negligible share of the lesion volume.
+  The problem is <b>size imbalance between lesions</b>: under a voxel-wise loss, a 10-voxel lesion weighs a hundredth
+  of a 1,000-voxel one, so a model can reach a high Dice while missing many of them.</p>
+
+  <figure>
+    <img src="static/img/ch3_teaser.png" alt="A 13-voxel FLAIR lesion missed by the default nnU-Net loss and found by CATMIL; missed lesions per scan 4.95 vs 2.57">
+    <figcaption><b>Same network, different objective.</b> A 13-voxel lesion on the MSLesSeg test set: missed with the nnU-Net default loss (Dice + CE), found with CATMIL.
+    Missed lesions per scan fall from 4.95 to 2.57.</figcaption>
+  </figure>
+
+  <h3>The objective</h3>
+  <p>CATMIL keeps the default nnU-Net voxel loss and adds two terms that work at the level of the lesion, each a connected component of the reference mask.
+  The network and its architecture are unchanged.</p>
+  <p>$$\mathcal{L}_{\mathrm{CATMIL}} = \underbrace{\mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{CE}}}_{\text{voxels: delineation}}
+  \;+\; \lambda_{\mathrm{CAT}}(t)\,\underbrace{\mathcal{L}_{\mathrm{CAT}}}_{\text{balance lesions}}
+  \;+\; \lambda_{\mathrm{MIL}}\,\underbrace{\mathcal{L}_{\mathrm{MIL}}}_{\text{detect every lesion}}$$</p>
+  <div class="cards" style="grid-template-columns:1fr 1fr">
+    <div class="card"><h4>Component-adaptive Tversky (CAT)</h4><p>Each voxel of lesion \(C_k\) is weighted by \((|C_k|+5)^{-1}\), so a lesion's total weight
+      \(\rho_k = |C_k|/(|C_k|+5)\) is bounded by one instead of growing with its volume: 0.67 for a 10-voxel lesion, 0.95 for a 100-voxel one. This follows the
+      established principle of inverse-size weighting, applied inside a Tversky loss.</p></div>
+    <div class="card"><h4>Lesion-level multiple-instance term (MIL)</h4><p>Each lesion is a <i>bag of voxels</i>, detected if any voxel responds. Its score is its strongest
+      response \(s_k = \max_{i\in C_k} p_i\), and \(\mathcal{L}_{\mathrm{MIL}} = -\frac1K\sum_k \log s_k\). The signal is largest for a lesion that is completely missed, does not
+      depend on its size, and vanishes once one voxel fires. Delineation is left to the overlap terms. The new element is multiple-instance learning used under <i>full</i> supervision as a separate detection target.</p></div>
+  </div>
+
+  <div class="demo" id="demoE">
+    <div class="demo-title"><span class="tag">Try it</span>Who gets the learning signal?</div>
+    <p class="demo-sub">A training patch with three lesions. The large and medium lesions are already found (strongest response 0.95). Change the small lesion's size and how strongly the network responds to it.
+      Bars show each lesion's share of the per-lesion influence under each term, from the formulas above: proportional to \(|C_k|\) for a voxel-wise loss, \(\rho_k\) for CAT, and \(1/(K s_k)\) for MIL.</p>
+    <div class="controls">
+      <div><label>Small lesion size</label><br><input type="range" id="e-size" min="1" max="150" value="10"> <span class="val" id="e-size-v"></span></div>
+      <div><label>Network's strongest response inside it, \(s\)</label><br><input type="range" id="e-s" min="1" max="99" value="3"> <span class="val" id="e-s-v"></span></div>
+    </div>
+    <div class="plot"><svg id="e-bars" viewBox="0 0 900 250"></svg></div>
+    <p class="tiny" style="margin:8px 0 0">An illustration of the per-lesion terms of the objective, not a measurement on a trained network. Large lesion 1,200 voxels, medium lesion 150 voxels.</p>
+  </div>
+
+  <h3>Results: more small lesions found, at a cost that is shown, not hidden</h3>
+  <p>On the MSLesSeg test set, CATMIL raises small-lesion recall (lesions of at most 150 voxels) to <b>0.873</b>, from 0.796 for the default loss,
+  0.831–0.834 for the two Tversky losses, and 0.831 for CC-DiceCE, an instance-level loss trained in the same pipeline. Dice and HD95 are preserved.
+  With the loss weights unchanged, the gain is reproduced on the 47 cross-validation patients and on a second dataset, 3D-MR-MS (0.618 vs 0.537).
+  The price is more small false-positive components, which lowers lesion-wise F1. A component-size filter removes most of them on MSLesSeg (F1 0.757 → 0.842).
+  3D-MR-MS needs a larger filter.</p>
+
+  <div class="demo" id="demoF">
+    <div class="demo-title"><span class="tag">Try it</span>Operating point explorer</div>
+    <p class="demo-sub">Real test-set results of the five losses (five fold models each). Move the probability threshold and the minimum predicted component size to see recall and precision trade off.
+      At threshold 0.5 and size 1 the table reproduces the dissertation tables.</p>
+    <div class="controls">
+      <div><label>Dataset</label><br><div class="seg" id="f-ds"><button data-v="MSLesSeg" class="on">MSLesSeg</button><button data-v="3D-MR-MS">3D-MR-MS</button></div></div>
+      <div><label>Probability threshold \(t\)</label><br><input type="range" id="f-t" min="0" max="8" value="4"> <span class="val" id="f-t-v"></span></div>
+      <div><label>Min. component size \(s\) (voxels)</label><br><input type="range" id="f-s" min="0" max="9" value="0"> <span class="val" id="f-s-v"></span></div>
+    </div>
+    <div class="split">
+      <div class="plot"><svg id="f-size" viewBox="0 0 560 330"></svg></div>
+      <div class="side"><h5>At this operating point</h5><table class="metrics" id="f-table"></table>
+        <p class="tiny" style="margin-top:8px">Small recall: lesions ≤ 150 voxels. Per case, then mean over the five fold models. Pred.: predicted components per scan. Filters larger than a small lesion (&gt; 150 voxels) can count a small lesion only when it merges with a larger component, so they are not shown.</p></div>
+    </div>
+    <div class="legend" id="f-legend"></div>
+  </div>
+
+  <h3>Why standard losses miss small lesions: silence, not near-misses</h3>
+  <p>The baselines do not narrowly miss small lesions. They give most of them <b>no response at all</b>, so no decision threshold can recover them.
+  Four other architectures (SegResNet, SwinUNETR, UNETR, U-Mamba) trained with the default loss reached a small-lesion recall of 0.715–0.779, no higher than nnU-Net (0.796).
+  The omission follows from how the supervision is distributed across lesions, not from the network, and CATMIL addresses it by changing the objective.</p>
+  <div class="demo">
+    <div class="demo-title"><span class="tag">Chart</span>Share of lesions with no response (strongest predicted probability &lt; 0.1)</div>
+    <p class="demo-sub">By lesion size, on the selected dataset's test set, mean over the five fold models.</p>
+    <div class="plot"><svg id="g-silent" viewBox="0 0 900 260"></svg></div>
+  </div>
+
+  <figure>
+    <img src="static/img/ch3_gallery.png" alt="Gallery of small lesions recovered by CATMIL, one missed by all models, and a CATMIL false positive">
+    <figcaption><b>Lesions picked by a fixed rule, not by eye.</b> <i>Recovered</i>: at most 50 voxels, found by at least four of five CATMIL models and at most one of five models of each baseline.
+    <i>Missed by all</i>: found by none of the 20 models. <i>CATMIL false positive</i>: predicted by all five CATMIL models and none of the baselines.</figcaption>
+  </figure>
+</div></section>
+
+<!-- ============================================================ CHAPTER 4 -->
+<section id="ch4"><div class="wrap">
+  <div class="kicker">Chapter 4 · From lesions to a clinical decision <span class="chip">short card</span></div>
+  <h2>What a missed lesion costs a clinical prediction</h2>
+  <div class="shortcard">
+    <p class="head">Losing the periventricular indicator lowers the AUC by only 0.04–0.07, but newly misses 20–34% of the patients who convert to multiple sclerosis.</p>
+    <p class="muted" style="margin:0">Six models, from logistic regression to boosted trees, predict conversion from clinically isolated syndrome (CIS) to clinically definite MS on a public cohort of 273 patients (nested CV, AUC 0.88–0.90).
+      All six rely most on one binary MRI indicator, "at least one periventricular lesion". If that indicator comes from a segmentation model, a missed lesion can switch it off.
+      The CIS images are not public, so the effect was simulated: at test time, each positive indicator is lost with probability \(r\).</p>
+    <div class="demo" style="background:#fff;margin-top:16px" id="demoH">
+      <div class="controls">
+        <div><label>Probability of losing a positive indicator, \(r\)</label><br><input type="range" id="h-r" min="0" max="10" value="10"> <span class="val" id="h-r-v"></span></div>
+      </div>
+      <div class="split even">
+        <div><div class="side"><h5>AUC (mean of 6 models, band = range)</h5></div><div class="plot"><svg id="h-auc" viewBox="0 0 440 250"></svg></div></div>
+        <div><div class="side"><h5>Converters newly missed, % of all converters</h5></div><div class="plot"><svg id="h-miss" viewBox="0 0 440 250"></svg></div></div>
+      </div>
+      <p class="tiny" style="margin:8px 0 0">Markers: small-lesion miss rates measured in Chapter 3 (DiceCE and CATMIL, MSLesSeg). With an indicator resting on a single small lesion (the worst case),
+        CATMIL's miss rate halves the converters lost compared with DiceCE (2–3.5% vs 4–7%).</p>
+    </div>
+    <div class="split even" style="margin-top:6px">
+      <figure style="margin:0"><img src="static/img/ch4_pv_ventricles.png" alt="Periventricular lesions labelled by distance to a registered ventricle atlas"><figcaption>Lesions labelled periventricular by their distance to a registered atlas of the lateral ventricles.</figcaption></figure>
+      <div class="small muted">
+        <p style="margin-top:0">On the Chapter 3 segmentations, the indicator stayed correct in every scan even when up to half of the periventricular lesions were missed. It is fragile where it is needed most:
+        when it rests on one or two small lesions, as at a first clinical episode. A threshold re-tuned on the test data recovered the lost converters only by falsely flagging 6–16% of non-converters.
+        Training on automated indicators reduced the newly missed converters to 6–13%, but did not restore the AUC.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============================================================ ADDS -->
+<section id="adds"><div class="wrap">
+  <div class="kicker">Contribution</div>
+  <h2>What this adds to representation learning for medical imaging</h2>
+  <div class="finding"><div class="n">1</div><p><b>Dataset decodability and cross-dataset transfer are different properties of a frozen representation.</b>
+    Every encoder tested encodes the source dataset, yet removing that information after feature extraction did not improve sequence transfer, even when the sequence was kept.
+    Transfer was associated with whether the sequence is encoded along the same directions in every dataset. So an encoder for pooled public data should be chosen by
+    held-out-dataset transfer and direction consistency, not by how little dataset information it holds. This extends earlier single-target reports that site removal does not help held-out sites.</p></div>
+  <div class="finding"><div class="n">2</div><p><b>Lesion-level evaluation separates what pretraining transfers from what local data adds.</b>
+    Detection came from public data and false-positive removal from local fine-tuning, two effects that voxel overlap merges into one small number.</p></div>
+  <div class="finding"><div class="n">3</div><p><b>Detection can be supervised as its own target, alongside delineation.</b>
+    CATMIL uses multiple-instance learning under full supervision, with each lesion as a bag of voxels. It is a loss-only change that any nnU-Net pipeline can adopt,
+    and it reduces the silent omission of small lesions that a change of architecture did not.</p></div>
+  <div class="finding"><div class="n">4</div><p><b>The reliability of a downstream clinical variable depends on the errors behind it.</b>
+    A lesion-derived indicator is robust when several lesions support it and fragile when one does. The cost of a lost indicator appears in the decisions, not in the AUC.</p></div>
+</div></section>
+
+<!-- ============================================================ LIMITS -->
+<section id="limits"><div class="wrap">
+  <div class="kicker">Honest scope</div>
+  <h2>Limitations</h2>
+  <ul class="muted" style="max-width:800px">
+    <li>Chapter 1 uses linear probes, and its removal conclusions concern the MRI sequence, an acquisition property. For sex, two alignment methods did help the handcrafted statistics. The consistency result is an association.</li>
+    <li>Held-out sets are small: 10 clinical cases in Chapter 2 and 6 test patients per dataset in Chapter 3, partly offset by the 47 cross-validation patients.</li>
+    <li>Each study covers one disease setting. CATMIL was tested on multiple sclerosis, and its extra small false-positive components need a size filter, a larger one on 3D-MR-MS.</li>
+    <li>In Chapter 4, the effect of segmentation errors on the CIS cohort is simulated, as a worst case rather than a measurement in CIS patients.</li>
+  </ul>
+</div></section>
+
+<!-- ============================================================ CODE -->
+<section id="code"><div class="wrap">
+  <div class="kicker">Resources</div>
+  <h2>Code and papers</h2>
+  <table class="levels">
+    <tr><th>Chapter</th><th>Code</th><th>Paper</th></tr>
+    <tr><td>1 · Representations</td><td><a href="https://github.com/BrainFM/brainfm-profiler">BrainFM/brainfm-profiler</a></td><td><a href="https://www.mdpi.com/2313-433X/11/12/454">J. Imaging 2025</a>: a structured review and quantitative profiling of public brain MRI datasets for foundation model development<br><a href="https://arxiv.org/abs/2610.13027">arXiv 2610.13027</a>: frozen representations, dataset information and transfer</td></tr>
+    <tr><td>2 · Transfer</td><td><a href="https://github.com/luumsk/BrainMetaSeg">luumsk/BrainMetaSeg</a></td><td><a href="https://www.mdpi.com/2227-9059/12/11/2561">Biomedicines 2024</a></td></tr>
+    <tr><td>3 · CATMIL</td><td><a href="https://github.com/luumsk/SmallLesionMRI">luumsk/SmallLesionMRI</a></td><td><a href="https://arxiv.org/abs/2604.08015">arXiv 2604.08015</a></td></tr>
+    <tr><td>4 · Clinical prediction</td><td><a href="https://github.com/luumsk/CIStoCDMS">luumsk/CIStoCDMS</a></td><td><a href="https://accscience.com/journal/AIH/1/4/10.36922/aih.4255">AI in Health 2024</a></td></tr>
+  </table>
+
+  <h3 id="cite">Citation</h3>
+  <pre class="bib"><button class="btn ghost copy" onclick="navigator.clipboard.writeText(this.nextElementSibling.textContent);this.textContent='Copied'">Copy</button><code>@phdthesis{luu2026representation,
+  title  = {Representation Learning for Brain Pathology Analysis from
+            Clinical Data and Volumetric Medical Imaging},
+  author = {Luu, Minh Sao Khue},
+  school = {Novosibirsk State University},
+  year   = {2026}
+}</code></pre>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">
+  Novosibirsk State University, Department of Mathematics and Mechanics. Public datasets are used under the terms of their providers.
+  Interactive figures read the result files of the four studies. The embedding scatter is a 2-D view of the real features, and the CATMIL toy illustrates the loss formulas.
+</div></footer>
+
+<div class="tip" id="tip"></div>
+<script src="static/js/page.js"></script>
+</body>
+</html>
