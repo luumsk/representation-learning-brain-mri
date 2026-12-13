@@ -12,5 +12,4 @@ png "$D/sections/small_lesions/figures/qual_lesion_gallery.pdf" ch3_gallery
 png "$D/sections/small_lesions/figures/qual_probability_maps.pdf" ch3_probability_maps
 png "$D/analyses_2026-11/results/ch4/indicator_error_simulation.pdf" ch4_simulation
 cp "$S/figures/teaser/fig_teaser.png" "$O/ch3_teaser.png"
-cp "$D/sections/cis_to_cdms/figures/pv_ventricles_P13_T1.png" "$O/ch4_pv_ventricles.png"
 cp "$D/presentation/pre-defense/figures/seq_consistency_a.png" "$O/ch1_seq_consistency.png"
