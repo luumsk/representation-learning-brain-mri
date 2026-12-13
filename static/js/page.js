@@ -179,15 +179,39 @@ function drawA(moving = false) {
     }
   }
   if (state.mode === "ds" && !moving) {
-    // direct labels at each dataset's median position
-    ctx.font = "600 11.5px Inter, sans-serif"; ctx.textAlign = "center";
-    D1.datasets.forEach((d, di) => {
-      const xs = [], ys = [];
-      for (let i = 0; i < n; i++) if (P.dataset[i] === di) { const [x, y] = px(cur[i]); xs.push(x); ys.push(y); }
-      xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
-      const mx = xs[xs.length >> 1], my = ys[ys.length >> 1];
-      ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.strokeText(d, mx, my - 6);
-      ctx.fillStyle = state.hoverDs === di ? "#000" : "#333"; ctx.fillText(d, mx, my - 6);
+    // direct labels: anchor on each dataset's most central scan, then place greedily without overlap
+    ctx.font = "600 11.5px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    const items = D1.datasets.map((d, di) => {
+      const pts = [];
+      for (let i = 0; i < n; i++) if (P.dataset[i] === di) pts.push(px(cur[i]));
+      if (!pts.length) return { n: 0 };
+      const mx = pts.map((p) => p[0]).sort((a, b) => a - b)[pts.length >> 1];
+      const my = pts.map((p) => p[1]).sort((a, b) => a - b)[pts.length >> 1];
+      let best = pts[0], bd = Infinity;
+      pts.forEach((p) => { const dd = (p[0] - mx) ** 2 + (p[1] - my) ** 2; if (dd < bd) { bd = dd; best = p; } });
+      return { d, di, ax: best[0], ay: best[1], w: ctx.measureText(d).width + 6, h: 14, n: pts.length };
+    }).filter((it) => it.n > 0).sort((u, v) => v.n - u.n || u.ay - v.ay);
+    const placed = [];
+    const hit = (r) => placed.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+    const offs = [[0, -9], [0, 17], [1, 4], [-1, 4]];
+    for (let k = 1; k <= 6; k++) offs.push([0, -9 - 15 * k], [0, 17 + 15 * k], [1.2 * k, -9 - 8 * k], [-1.2 * k, -9 - 8 * k], [1.2 * k, 17 + 8 * k], [-1.2 * k, 17 + 8 * k]);
+    items.forEach((it) => {
+      let pos = null;
+      for (const [fx, dy] of offs) {
+        const cx = it.ax + (fx === 0 ? 0 : Math.sign(fx) * (it.w / 2 + 6) + (Math.abs(fx) - 1) * 30 * Math.sign(fx)), cy = it.ay + dy;
+        const r = { x0: cx - it.w / 2, x1: cx + it.w / 2, y0: cy - it.h + 3, y1: cy + 3 };
+        if (r.x0 < 2 || r.x1 > W - 2 || r.y0 < 2 || r.y1 > H - 2 || hit(r)) continue;
+        pos = { cx, cy, r, moved: !(fx === 0 && dy === -9) }; break;
+      }
+      if (!pos) { const cx = it.ax, cy = it.ay - 9; pos = { cx, cy, r: { x0: cx - it.w / 2, x1: cx + it.w / 2, y0: cy - 11, y1: cy + 3 }, moved: false }; }
+      placed.push(pos.r);
+      if (pos.moved) {
+        ctx.strokeStyle = "rgba(60,60,60,.55)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(it.ax, it.ay);
+        ctx.lineTo(Math.max(pos.r.x0, Math.min(it.ax, pos.r.x1)), pos.cy < it.ay ? pos.r.y1 : pos.r.y0); ctx.stroke();
+      }
+      ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.strokeText(it.d, pos.cx, pos.cy);
+      ctx.fillStyle = state.hoverDs === it.di ? "#000" : "#333"; ctx.fillText(it.d, pos.cx, pos.cy);
     });
   }
   if (hoverI >= 0) { const [x, y] = px(cur[hoverI]); dot(x, y, 7, null, "#111", 2); }
