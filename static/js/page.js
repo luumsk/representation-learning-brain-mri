@@ -17,6 +17,10 @@ const TABLE = {
   brainiac: [0.84, 0.76, 0.84, 0.50, 0.53], brainfm: [0.93, 0.89, 0.93, 0.55, 0.75],
   "3dino": [0.95, 0.95, 0.97, 0.72, 0.97], sammed3d: [0.94, 0.92, 0.93, 0.69, 0.85],
 };
+// Disease groups for the "Dataset" view: four validated colours (all pairs pass the colour-vision checks)
+const GROUPS = ["Tumour", "Multiple sclerosis", "Healthy", "Other neurological"];
+const GROUP_COL = ["#257de0", "#f2a600", "#00b894", "#ec4647"];
+const DOMAIN_GROUP = { tumor: 0, multiple_sclerosis: 1, healthy: 2, neurodegenerative: 3, parkinsons: 3, epilepsy: 3, stroke: 3 };
 const METHOD_NAME = { none: "None", INLP: "INLP", LEACE: "LEACE", CORAL: "CORAL", Adversarial: "Adversarial" };
 
 /* ---------------------------------------------------------------- helpers */
@@ -161,7 +165,8 @@ function drawA(moving = false) {
     if (state.mode === "seq") dot(x, y, 3.2, C.seq[P.sequence[i]] + "cc", "#fff", 0.6);
     else if (state.mode === "ds") {
       const on = state.hoverDs != null && P.dataset[i] === state.hoverDs;
-      dot(x, y, on ? 4 : 3, on ? "#222" : "#bdbbb4", "#fff", 0.6);
+      const g = DOMAIN_GROUP[D1.domains[D1.datasets[P.dataset[i]]]];
+      dot(x, y, on ? 4.2 : 3.2, on ? "#222" : GROUP_COL[g] + "cc", "#fff", 0.6);
     } else if (P.dataset[i] !== held) dot(x, y, 2.6, "#dcdad4");
   }
   if (state.mode === "lodo") {
@@ -214,7 +219,8 @@ function onHoverA(ev) {
 function legendA() {
   const L = $("#a-legend");
   if (state.mode === "seq") L.innerHTML = D1.sequences.map((s, i) => `<span><i style="background:${C.seq[i]}"></i>${s}</span>`).join("");
-  else if (state.mode === "ds") L.innerHTML = `<span>Grey: all scans. Hover a point to highlight its whole dataset.</span>`;
+  else if (state.mode === "ds") L.innerHTML = GROUPS.map((g, i) => `<span><i style="background:${GROUP_COL[i]}"></i>${g}</span>`).join("") +
+    `<span>Colour = disease group of the source dataset; names mark each dataset. Hover a point to highlight its whole dataset.</span>`;
   else L.innerHTML = `<span><i style="background:#555"></i>correct (colour = true sequence)</span><span><i class="ring"></i>wrong, marked ×</span>` +
     D1.sequences.map((s, i) => `<span><i style="background:${C.seq[i]}"></i>${s}</span>`).join("") + `<span><i style="background:#dcdad4"></i>training datasets</span>`;
 }
@@ -230,7 +236,7 @@ function sideA() {
       </div>
       <p class="small muted">${state.mode === "seq"
         ? "Look for whether each colour forms one region or splits into many islands. Islands mean the sequence is encoded separately in each dataset."
-        : "Scans cluster by source dataset in every encoder, even the untrained CNN. Hover to see which dataset a cluster is."}</p>`;
+        : "Scans cluster by source dataset in every encoder, even the untrained CNN. Datasets of the same disease, such as the three multiple sclerosis datasets, form separate islands rather than one region."}</p>`;
     return;
   }
   const b0 = rep.bacc.none[state.ds], b1 = rep.bacc[state.meth][state.ds];
