@@ -2,7 +2,9 @@
 
 Interactive project page for the PhD dissertation *Representation Learning for Brain Pathology Analysis from Clinical Data and Volumetric Medical Imaging* (Novosibirsk State University, 2026).
 
-It is a static site (`index.html` + `static/`), with no build step. It is designed for GitHub Pages: in the repository settings, set Pages to deploy from this branch's root.
+**Live page: https://luumsk.github.io/representation-learning-brain-mri/**
+
+It is a static site (`index.html` + `static/`), with no build step, served by GitHub Pages from the root of the `main` branch.
 
 ## Preview locally
 
@@ -12,7 +14,7 @@ python -m http.server 8000   # then open http://localhost:8000
 
 The page loads its data with `fetch`, so open it through a server, not as a `file://` path.
 
-Views can be linked with URL parameters, for example `?rep=untrained&mode=lodo&ds=MS-60&meth=LEACE`. The parameters are:
+Views can be linked with URL parameters, for example [`?rep=untrained&mode=lodo&ds=MS-60&meth=LEACE`](https://luumsk.github.io/representation-learning-brain-mri/?rep=untrained&mode=lodo&ds=MS-60&meth=LEACE). The parameters are:
 
 | Parameter | Values |
 | --- | --- |
