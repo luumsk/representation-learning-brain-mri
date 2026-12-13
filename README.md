@@ -1,6 +1,6 @@
-# Dissertation project page
+# Representation Learning for Brain Pathology Analysis from Clinical Data and Volumetric Medical Imaging
 
-Interactive project page for the PhD dissertation *Representation Learning for Brain Pathology Analysis from Clinical Data and Volumetric Medical Imaging* (Novosibirsk State University, 2026).
+Interactive project page for this PhD dissertation by Luu Minh Sao Khue (Novosibirsk State University, 2026).
 
 **Live page: https://luumsk.github.io/representation-learning-brain-mri/**
 
