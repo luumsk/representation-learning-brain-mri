@@ -4,6 +4,8 @@ Interactive project page for this PhD dissertation by Luu Minh Sao Khue (Novosib
 
 **Live page: https://luumsk.github.io/representation-learning-brain-mri/**
 
+**Dissertation text: [PDF on the Novosibirsk State University website](https://www.nsu.ru/upload/iblock/742/k0xxtb8mpjwryx00mcqn62i07etau4qx/%D0%9B%D1%8B%D1%83_%D0%94%D0%B8%D1%81%D1%81%D0%B5%D1%80%D1%82%D0%B0%D1%86%D0%B8%D1%8F.pdf)**
+
 It is a static site (`index.html` + `static/`), with no build step, served by GitHub Pages from the root of the `main` branch.
 
 ## Preview locally
